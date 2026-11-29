@@ -4,6 +4,7 @@ literature/
 
 # Data
 .csv
+data/
 raw/
 processed/
 intermediate/
