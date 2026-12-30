@@ -124,16 +124,3 @@ class RaceResults:
             "obs": np.arange(len(df)),
         }
         return self
-
-
-# test = RaceResults(ProjectPaths)
-# test.load_data("results")
-# raw = test.raw_data
-# test.collect()
-
-# test.clean()
-# W = test.factorize().collect()
-# RaceResults.index_dataframe(W, "driver_id", "driver_idx")
-# X = test.collect()
-
-# coords = test.coordinates
