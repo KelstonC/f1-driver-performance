@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from config import COLUMNS, DIMS, LAPPED_REGEX, NAME_MAP, ProjectPaths
+from config import COLUMNS, LAPPED_REGEX, NAME_MAP, ProjectPaths
 
 PATHS = ProjectPaths()
 
@@ -96,7 +96,7 @@ class RaceResults:
 
         df = self.data.copy()
 
-        driver_idx = self.index_dataframe(df, "driver_id", "driver_idx",)
+        driver_idx = self.index_dataframe(df, "driver_id", "driver_idx")
         constructor_idx = self.index_dataframe(df, "constructor_id", "constructor_idx")
         season_idx = self.index_dataframe(df, "season", "season_idx")
 
@@ -114,73 +114,26 @@ class RaceResults:
             )
         
         self.data = df
+        self.coordinates = {
+            "driver": driver_idx["driver_id"],
+            "constructor": constructor_idx["constructor_id"],
+            "season": season_idx["season"],
+            "driver_season": driver_season_idx["driver_season"],
+            "constructor_season": constructor_season_idx["constructor_season"],
+            "competitor": competitor_idx["competitor"],
+            "obs": np.arange(len(df)),
+        }
         return self
 
-    def coordinates(self) -> dict[str, pd.Index]:
-        """
-        Build PyMC coordinate labels for each model dimension.
 
-        Labels are ordered by their integer index, so ``coords[dim][k]``
-        is the label of the group whose index equals ``k``.
+# test = RaceResults(ProjectPaths)
+# test.load_data("results")
+# raw = test.raw_data
+# test.collect()
 
-        Returns
-        -------
-        dict[str, pandas.Index]
-            Mapping of dimension name to an Index of labels, ready to pass
-            as ``pm.Model(coords=...)``.
+# test.clean()
+# W = test.factorize().collect()
+# RaceResults.index_dataframe(W, "driver_id", "driver_idx")
+# X = test.collect()
 
-        Raises
-        ------
-        RuntimeError
-            If ``factorize()`` has not been run yet.
-
-        Examples
-        --------
-        >>> rr = RaceResults(PATHS).load_data("results").clean().factorize()
-        >>> coords = rr.coordinates()
-        >>> coords["driver"][:3]
-        Index(['albon', 'alonso', 'bottas'], dtype='object', name='driver')
-        """
-        df = self.data
-        if df is None or not {idx for _, idx in DIMS.values()} <= set(df.columns):
-            raise RuntimeError("Run load_data(), clean() and factorize() first.")
-
-        coords = []
-        for dim, (label_col, idx_col) in DIMS.items():
-            lookup = (
-                df[[label_col, idx_col]]
-                .drop_duplicates()
-                .astype({idx_col: int})
-                .sort_values(idx_col)
-            )
-            # Sanity check: indices must be exactly 0..n-1 with one label each
-            if not np.array_equal(lookup[idx_col].to_numpy(), np.arange(len(lookup))):
-                raise ValueError(f"{idx_col} is not a clean 0..n-1 index.")
-            coords.append(
-                MappingEntry(
-                    name=dim, 
-                    key=lookup[label_col].values, 
-                    value=lookup[idx_col].values
-                    )
-                )
-        
-        return Dimensions(entries=coords)
-
-
-@dataclass
-class MappingEntry:
-    name: str
-    key: str
-    value: str
-
-
-@dataclass
-class Dimensions:
-    entries: list[MappingEntry]
-    dimensions: dict[str, dict[str, int]] = field(init=False)
-
-    def __post_init__(self):
-        self.dimensions = {
-            entry.name: {"id": entry.key, "idx": entry.value}
-            for entry in self.entries
-        }
+# coords = test.coordinates

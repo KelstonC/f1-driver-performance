@@ -18,14 +18,14 @@ NAME_MAP = {
 
 LAPPED_REGEX = r"\+\d Lap(s|)"
 
-# Maps each PyMC dim name -> (label column, index column) in self.data
-DIMS: dict[str, tuple[str, str]] = {
-    "driver": ("driver_id", "driver_idx"),
-    "driver_season": ("driver_season", "driver_season_idx"),
-    "constructor": ("constructor_id", "constructor_idx"),
-    "constructor_season": ("constructor_season", "constructor_season_idx"),
-    "competitor": ("competitor", "competitor_idx"),
-}
+# # Maps each PyMC dim name -> (label column, index column) in self.data
+# DIMS: dict[str, tuple[str, str]] = {
+#     "driver": ("driver_id", "driver_idx"),
+#     "driver_season": ("driver_season", "driver_season_idx"),
+#     "constructor": ("constructor_id", "constructor_idx"),
+#     "constructor_season": ("constructor_season", "constructor_season_idx"),
+#     "competitor": ("competitor", "competitor_idx"),
+# }
 
 
 class ProjectPaths:
