@@ -42,7 +42,7 @@ class RaceResults:
             ]
         )
         # Re-rank drivers
-        df["position_finish"] = (
+        reordered_positions = (
             df.sort_values(
                 ["season", "round", "position", "laps"],
                 ascending=[True, True, True, False],
@@ -51,6 +51,7 @@ class RaceResults:
             .groupby(["season", "round"])
             .cumcount() + 1
         )
+        df["position"] = reordered_positions
 
         self.data = df
         return self
