@@ -15,6 +15,7 @@ class RaceResults:
         self.config = config
         self.raw_data: pd.DataFrame | None = None
         self.data: pd.DataFrame | None = None
+        self.coordinates: dict | None = None
     
     def load_data(self, endpoint: str) -> RaceResults:
         endpoint = endpoint.replace(".csv", "") + ".csv"
@@ -87,8 +88,15 @@ class RaceResults:
         column: str, 
         rename: str
     ) -> pd.DataFrame:
+        """Create sequential index from 0 to N for column."""
         _, labels = pd.factorize(df[column], sort=True)
         return pd.DataFrame({rename: np.arange(len(labels)), column: labels})
+    
+    @staticmethod
+    def check_sequence(df: pd.DataFrame, column: str):
+        """Check whether column/index is sequential. Gaps will cause issues with the model."""
+        if df[column].sort_values().diff().dropna().abs().max() > 1:
+            raise ValueError(f"Column: {column} has a gap in order sequence.")
 
     def factorize(self) -> RaceResults:
 
@@ -113,6 +121,9 @@ class RaceResults:
             .merge(constructor_season_idx, on="constructor_season", how="left")
             .merge(competitor_idx, on="competitor", how="left")
             )
+
+        # Validate
+        self.check_sequence(df, "competitor_idx")
         
         self.data = df
         self.coordinates = {
@@ -125,3 +136,44 @@ class RaceResults:
             "obs": np.arange(len(df)),
         }
         return self
+
+    def to_rank_arrays(self) -> RankArrays:
+        if self.data is None:
+            raise RuntimeError("Load and clean data first!")
+        if self.coordinates is None:
+            raise RuntimeError("Factorize data first!")
+        
+        competitors = self.data.drop_duplicates("competitor_idx").sort_values("competitor_idx")
+        
+        order = self.data.sort_values(["season", "round", "position"])[["season", "position", "round", "competitor_idx"]]
+        order["race_idx"] = order.groupby(["season", "round"]).ngroup() # 1 to N count, no repeats.
+        order["slot"] =  order.groupby("race_idx").cumcount()
+
+        race_labels = (order["season"].astype(str) + "_R" + order["round"].astype(str).str.zfill(2)).unique()
+        slot_labels = order["position"].astype(str).str.zfill(2).unique() # This must be the position after ``factorize`` since drivers can be re-ordered.
+
+        self.coordinates["race"] = race_labels
+        self.coordinates["slot"] = slot_labels
+
+        # Validate
+        self.check_sequence(order, "slot")
+        self.check_sequence(order, "race_idx")
+
+        order_matrix = order.pivot(index="race_idx", columns="slot", values="competitor_idx")
+        mask = order_matrix.notna().to_numpy()
+        order_idx = order_matrix.fillna(0).astype(int).to_numpy()
+
+        return RankArrays(
+            competitors=competitors,
+            order_matrix=order_matrix,
+            mask=mask,
+            order_idx=order_idx,
+        )
+
+@dataclass
+class RankArrays:
+    competitors: pd.DataFrame
+    order_matrix: pd.DataFrame
+    mask: np.array
+    order_idx: np.array
+
