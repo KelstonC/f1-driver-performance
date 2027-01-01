@@ -20,23 +20,6 @@ coords = rr.coordinates
 model_inputs = rr.to_rank_arrays()
 
 
-# def rol_loglik(theta, order_idx, mask):
-#     """
-#     theta     : (n_competitors,) ability for each driver–team–season entry
-#     order_idx : (n_races, max_field) int, competitor indices sorted by finish position (padded)
-#     mask      : (n_races, max_field) bool, True where a real competitor sits
-#     returns   : (n_races,) log-likelihood of each race's finishing order
-#     """
-#     th = theta[order_idx] # abilities in finishing order
-#     th = pt.where(mask, th, -1e9) # padding: big negative, NOT -inf
-
-#     # log Σ_{j>=i} exp(θ_j): reverse cumulative log-sum-exp, done stably
-#     m = pt.max(th, axis=1, keepdims=True) # ability of leader (global leader across races)
-#     rev = pt.exp(th - m)[:, ::-1] # reverse ability order; subtract ``m`` to avoid overflow in exp(.)
-#     cs = pt.cumsum(rev, axis=1)[:, ::-1]
-#     log_denom = pt.log(pt.where(mask, cs, 1.0)) + m 
-
-#     return pt.sum(pt.where(mask, th - log_denom, 0.0), axis=1)
 def rol_logp(value, theta, mask):
     """
     theta     : (n_competitors,) ability for each driver–team–season entry
@@ -59,11 +42,8 @@ def rol_logp(value, theta, mask):
 
 
 with pm.Model(coords=coords) as model:
-    # driver = pm.Data("driver_idx", X["driver_idx"], dims="obs")
-    # driver_season = pm.Data("driver_season_idx", X["driver_season_idx"], dims="obs")
-    # team = pm.Data("constructor_idx", X["constructor_idx"], dims="obs")
-    # team_season = pm.Data("constructor_season_idx", X["constructor_season_idx"], dims="obs")
-
+    
+    # Lookup tables: one entry per competitor
     driver = pm.Data("driver_idx", model_inputs.competitors["driver_idx"], dims="competitor")
     driver_season = pm.Data("driver_season_idx", model_inputs.competitors["driver_season_idx"], dims="competitor")
     team = pm.Data("constructor_idx", model_inputs.competitors["constructor_idx"], dims="competitor")
