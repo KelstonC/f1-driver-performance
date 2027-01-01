@@ -7,11 +7,12 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urljoin
 
-from config import configure_logging
 from pydantic import BaseModel
 from requests import HTTPError, Session
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
+
+from config import configure_logging
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 BASE_URL = "https://api.jolpi.ca/ergast/f1/"

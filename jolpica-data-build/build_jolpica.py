@@ -8,8 +8,9 @@ from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
-from config import configure_logging
 from pydantic import BaseModel, ValidationError
+
+from config import configure_logging
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 RAW_DATA = BASE_DIR / 'data' / 'raw'
